@@ -59,6 +59,7 @@ export const InvestmentReportSchema = z.object({
   ratings: z.array(RatingSchema),
   sources: z.array(SourceSchema),
   rawSnapshots: z.any(), // FinanceSnapshot[] - z.any() to allow arbitrary data and avoid serialization checks
+  warnings: z.array(z.string()).optional(), // Rate-limit, freshness, and other warnings collected during generation
 })
 
 export type InvestmentReport = z.infer<typeof InvestmentReportSchema>

@@ -93,6 +93,29 @@ function buildSources(snapshots: FinanceSnapshot[]): InvestmentReport['sources']
   return sources
 }
 
+// ─── Warning Collection ──────────────────────────────────────────────────────
+
+function collectWarnings(snapshots: FinanceSnapshot[], requestedSymbols: string[]): string[] {
+  const warnings: string[] = []
+
+  // Collect per-snapshot warnings
+  for (const snap of snapshots) {
+    for (const w of snap.warnings) {
+      warnings.push(`[${snap.symbol}] ${w}`)
+    }
+  }
+
+  // Check for missing symbols (symbols requested but not in snapshots)
+  const fetchedSymbols = new Set(snapshots.map((s) => s.symbol))
+  for (const symbol of requestedSymbols) {
+    if (!fetchedSymbols.has(symbol)) {
+      warnings.push(`Failed to fetch data for ${symbol}`)
+    }
+  }
+
+  return warnings
+}
+
 // ─── Main Generation Flow ────────────────────────────────────────────────────
 
 export async function generateReport(input: unknown): Promise<InvestmentReport> {
@@ -116,7 +139,10 @@ export async function generateReport(input: unknown): Promise<InvestmentReport> 
   // 4. Parse LLM response
   const parsed = parseLLMResponse(llmResponse.content)
 
-  // 5. Build report object
+  // 5. Collect warnings from snapshots
+  const warnings = collectWarnings(snapshots, request.symbols)
+
+  // 6. Build report object
   const report: InvestmentReport = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
@@ -130,6 +156,7 @@ export async function generateReport(input: unknown): Promise<InvestmentReport> 
     ratings: parsed.ratings.map((r) => RatingSchema.parse(r)),
     sources: buildSources(snapshots),
     rawSnapshots: snapshots,
+    warnings: warnings.length > 0 ? warnings : undefined,
   }
 
   // 6. Validate report schema

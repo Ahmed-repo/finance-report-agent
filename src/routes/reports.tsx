@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useState, useEffect } from 'react'
 import { listReports, deleteReport } from '#/lib/report-storage'
@@ -283,6 +283,9 @@ function ReportsPage() {
           ))}
         </section>
       )}
+
+      {/* Child routes outlet */}
+      <Outlet />
     </div>
   )
 }

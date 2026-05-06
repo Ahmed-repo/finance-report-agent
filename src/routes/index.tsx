@@ -82,8 +82,10 @@ function Home() {
   const [riskProfile, setRiskProfile] = useState('balanced')
   const [horizon, setHorizon] = useState('medium-term')
   const [isGenerating, setIsGenerating] = useState(false)
+  const [generationStage, setGenerationStage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [warnings, setWarnings] = useState<string[]>([])
   const [reports, setReports] = useState<InvestmentReport[]>([])
   const [loadingReports, setLoadingReports] = useState(true)
   const [status, setStatus] = useState<{
@@ -131,6 +133,8 @@ function Home() {
     e.preventDefault()
     setError(null)
     setSuccess(null)
+    setWarnings([])
+    setGenerationStage(null)
 
     const symbolList = symbols
       .split(',')
@@ -143,7 +147,38 @@ function Home() {
     }
 
     setIsGenerating(true)
+    setGenerationStage('Checking system status...')
+
+    // Pre-flight checks
     try {
+      const currentStatus = await checkStatusFn()
+
+      if (!currentStatus.alphaVantageOk) {
+        setError(
+          'Alpha Vantage API is not configured. Please check your .env file for AV_API_KEY.'
+        )
+        setIsGenerating(false)
+        setGenerationStage(null)
+        return
+      }
+
+      if (!currentStatus.llmReachable) {
+        setError(
+          'Local LLM server is not reachable. Please ensure your LLM server is running at the configured URL.'
+        )
+        setIsGenerating(false)
+        setGenerationStage(null)
+        return
+      }
+    } catch {
+      setError('Failed to check system status. Please try again.')
+      setIsGenerating(false)
+      setGenerationStage(null)
+      return
+    }
+
+    try {
+      setGenerationStage('Fetching financial data...')
       const report = await generateReportFn({
         data: {
           symbols: symbolList,
@@ -153,15 +188,47 @@ function Home() {
         },
       } as any)
 
+      setGenerationStage('Generating analysis with LLM...')
+
+      // Collect warnings from report
+      if (report.warnings && report.warnings.length > 0) {
+        setWarnings(report.warnings)
+      }
+
       setSuccess(`Report "${report.title}" generated successfully.`)
       setSymbols('')
       // Refresh reports list
       const updated = await listReportsFn()
       setReports(updated.slice(0, 5))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Report generation failed.')
+      const errorMessage = err instanceof Error ? err.message : 'Report generation failed.'
+
+      // Provide user-friendly error messages for common issues
+      if (errorMessage.includes('rate limit') || errorMessage.includes('Rate limit')) {
+        setError(
+          'Alpha Vantage API rate limit exceeded. Please wait a minute before generating another report.'
+        )
+      } else if (
+        errorMessage.includes('ECONNREFUSED') ||
+        errorMessage.includes('fetch failed') ||
+        errorMessage.includes('network')
+      ) {
+        setError(
+          'Connection error while fetching data. Please check your network and API configuration.'
+        )
+      } else if (
+        errorMessage.includes('timeout') ||
+        errorMessage.includes('timed out')
+      ) {
+        setError(
+          'Request timed out. The API or LLM server took too long to respond. Please try again.'
+        )
+      } else {
+        setError(errorMessage)
+      }
     } finally {
       setIsGenerating(false)
+      setGenerationStage(null)
     }
   }
 
@@ -294,12 +361,40 @@ function Home() {
             </div>
           )}
 
+          {/* Progress indicator during generation */}
+          {generationStage && isGenerating && (
+            <div className="flex items-center gap-2 text-sm text-blue-700 bg-blue-50 dark:bg-blue-950/30 dark:text-blue-400 p-3 rounded-md">
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              <span className="font-medium">{generationStage}</span>
+            </div>
+          )}
+
+          {/* Warnings display */}
+          {warnings.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Warnings
+              </div>
+              <ul className="space-y-1">
+                {warnings.map((w, i) => (
+                  <li
+                    key={i}
+                    className="text-xs text-amber-600 dark:text-amber-400/80 bg-amber-50 dark:bg-amber-950/20 p-2 rounded-md pl-3 border-l-2 border-amber-400"
+                  >
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Generate button */}
           <Button type="submit" disabled={isGenerating} className="w-full sm:w-auto">
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating...
+                {generationStage || 'Generating...'}
               </>
             ) : (
               'Generate Report'
@@ -319,7 +414,12 @@ function Home() {
           </Link>
         </div>
 
-        {reports.length === 0 ? (
+        {loadingReports ? (
+          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin mb-2" />
+            <p className="text-sm">Loading reports...</p>
+          </div>
+        ) : reports.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <FileText className="h-10 w-10 mx-auto mb-2 opacity-40" />
             <p>No reports generated yet.</p>
