@@ -139,3 +139,34 @@ export type TopGainersLosers = {
   'Top Gainers': Array<Record<string, string>>
   'Top Losers': Array<Record<string, string>>
 }
+
+// Normalized quote data (from GLOBAL_QUOTE)
+export interface QuoteData {
+  symbol: string
+  open: string
+  high: string
+  low: string
+  price: string
+  volume: string
+  latestTradingDay: string
+  previousClose: string
+  change: string
+  changePercent: string
+}
+
+// Normalized FinanceSnapshot combining all endpoints
+export interface FinanceSnapshot {
+  symbol: string
+  fetchedAt: string
+  provider: 'alpha-vantage'
+  quote: QuoteData | null
+  overview: CompanyOverview | null
+  financials: {
+    incomeStatement: IncomeStatement | null
+    balanceSheet: BalanceSheet | null
+    cashFlow: CashFlow | null
+    earnings: Earnings | null
+  }
+  warnings: string[]
+  raw: Record<string, unknown>
+}
