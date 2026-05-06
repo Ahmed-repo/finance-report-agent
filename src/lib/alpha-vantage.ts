@@ -1,4 +1,4 @@
-import { envConfig } from './env'
+import { getEnv } from './env'
 import type {
   CompanyOverview,
   GlobalQuote,
@@ -90,7 +90,7 @@ export async function getCompanyOverview(
   const params = new URLSearchParams({
     function: 'OVERVIEW',
     symbol,
-   apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+   apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -108,7 +108,7 @@ export async function getGlobalQuote(
   const params = new URLSearchParams({
     function: 'GLOBAL_QUOTE',
     symbol,
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -131,7 +131,7 @@ export async function getDailyTimeSeries(
     function: 'TIME_SERIES_DAILY',
     symbol,
     outputsize: 'compact',
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -156,7 +156,7 @@ export async function getIncomeStatement(
   const params = new URLSearchParams({
     function: 'INCOME_STATEMENT',
     symbol,
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -174,7 +174,7 @@ export async function getBalanceSheet(
   const params = new URLSearchParams({
     function: 'BALANCE_SHEET',
     symbol,
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -192,7 +192,7 @@ export async function getCashFlow(
   const params = new URLSearchParams({
     function: 'CASH_FLOW',
     symbol,
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -210,7 +210,7 @@ export async function getEarnings(
   const params = new URLSearchParams({
     function: 'EARNINGS',
     symbol,
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
@@ -231,7 +231,7 @@ export async function getTopGainersLosers(): Promise<
 > {
   const params = new URLSearchParams({
     function: 'TOP_GAINERS_LOSERS',
-    apikey: envConfig.ALPHA_VANTAGE_API_KEY,
+    apikey: getEnv().ALPHA_VANTAGE_API_KEY,
   })
 
   const result = await fetchAlphaVantage(params)
