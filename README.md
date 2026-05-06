@@ -1,251 +1,204 @@
-Welcome to your new TanStack Start app! 
+# Finance Report Agent
 
-# Getting Started
+Investment research tool that generates stock analysis reports using real finance data and any LLM backend.
 
-To run this application:
+> **Not financial advice.** Reports are research summaries with source citations and disclaimers.
+
+## Quick Start
 
 ```bash
 npm install
+cp .env.example .env   # edit your keys
 npm run dev
 ```
 
-# Building For Production
+Visit [localhost:3000](http://localhost:3000).
 
-To build this application for production:
+## Setup
+
+1. **Alpha Vantage API key** — free at [alphavantage.co](https://www.alphavantage.co/)
+2. **LLM backend** — any OpenAI-compatible API (Ollama, llama.cpp, OpenAI, etc.)
+
+```env
+ALPHA_VANTAGE_API_KEY=your_key_here
+LOCAL_LLM_BASE_URL=http://localhost:8033/v1
+LOCAL_LLM_MODEL=local-qwen
+```
+
+| Variable | Description |
+|----------|-------------|
+| `ALPHA_VANTAGE_API_KEY` | Alpha Vantage API key |
+| `LOCAL_LLM_BASE_URL` | LLM backend URL (Ollama, llama.cpp, OpenAI, ...) |
+| `LOCAL_LLM_MODEL` | Model name for report generation |
+
+## Features
+
+- Generate single-stock, comparison, and watchlist reports
+- Real finance data from Alpha Vantage with source citations
+- Connect to any OpenAI-compatible LLM (local or cloud)
+- Markdown export with timestamps and raw data audit trail
+- File-based report storage under `data/reports/`
+
+## Tech Stack
+
+TanStack Start · React 19 · TypeScript · Tailwind CSS v4 · Zod · Radix UI
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run preview` | Preview production build |
+| `npm run lint` | Lint code |
+
+## License
+
+REPORT_STORAGE_DIR=./data/reports
+```
+
+| Variable | Description |
+|----------|-------------|
+| `ALPHA_VANTAGE_API_KEY` | Your Alpha Vantage API key |
+| `LOCAL_LLM_BASE_URL` | Base URL of your LLM backend (OpenAI-compatible). Examples: `http://localhost:11434/v1` (Ollama), `http://localhost:8033/v1` (llama.cpp), `https://api.openai.com/v1` (OpenAI) |
+| `LOCAL_LLM_MODEL` | Model name to use for report generation (e.g., `qwen2.5-7b-instruct`, `llama3.1-8b`, `gpt-4o`) |
+| `REPORT_STORAGE_DIR` | Directory for storing generated reports (default: `./data/reports`) |
+
+### 3. Set Up Your LLM Backend
+
+This app connects to any OpenAI-compatible API. Choose one of the following options:
+
+**Option A — Local Server (Ollama)**
+
+```bash
+ollama serve
+ollama pull qwen2.5-7b-instruct
+```
+
+Set `LOCAL_LLM_BASE_URL=http://localhost:11434/v1` and `LOCAL_LLM_MODEL=qwen2.5-7b-instruct`.
+
+**Option B — Local Server (llama.cpp)**
+
+```bash
+.\llama-server.exe -m .\your-model.gguf --host 127.0.0.1 --port 8033
+```
+
+Set `LOCAL_LLM_BASE_URL=http://localhost:8033/v1` and `LOCAL_LLM_MODEL=<your-model-name>`.
+
+**Option C — Cloud Provider (OpenAI)**
+
+Set `LOCAL_LLM_BASE_URL=https://api.openai.com/v1`, `LOCAL_LLM_MODEL=gpt-4o`, and add an API key header as required by your provider.
+
+Verify the connection:
+
+```bash
+curl <your-llm-base-url>/models
+```
+
+### 4. Run the Development Server
+
+```bash
+npm run dev
+```
+
+The app will be available at [http://localhost:3000](http://localhost:3000).
+
+## Project Structure
+
+```
+finance-report-agent/
+├── src/
+│   ├── components/          # UI components
+│   │   └── ui/              # Shadcn/Radix UI primitives
+│   ├── integrations/        # TanStack Query integration
+│   ├── lib/                 # Core utilities and services
+│   │   ├── alpha-vantage.ts       # Alpha Vantage API client
+│   │   ├── alpha-vantage-types.ts # TypeScript types for API responses
+│   │   ├── env.ts                 # Environment config validation
+│   │   ├── llm-client.ts          # Local LLM client (OpenAI-compatible)
+│   │   ├── prompt-builder.ts      # LLM prompt construction
+│   │   ├── report-generator.ts    # Report generation orchestration
+│   │   ├── report-storage.ts      # File-based report persistence
+│   │   └── report-types.ts        # Report data types and schemas
+│   ├── routes/              # TanStack Router file-based routes
+│   │   ├── index.tsx                # Dashboard (/)
+│   │   ├── reports.tsx              # Report list (/reports)
+│   │   ├── reports/$reportId.tsx    # Report detail (/reports/:id)
+│   │   └── api/generate.tsx         # Report generation API endpoint
+│   ├── router.tsx           # Router configuration
+│   └── styles.css           # Global styles (Tailwind)
+├── data/                    # Report storage directory
+├── public/                  # Static assets
+├── .env.example             # Environment variable template
+└── package.json
+```
+
+## Routes
+
+| Route | Description |
+|-------|-------------|
+| `/` | Dashboard with ticker input, report generation, and status panel |
+| `/reports` | List view of saved reports with filters |
+| `/reports/:reportId` | Detailed report view with Markdown rendering, ratings, and source data |
+| `/api/generate` | API endpoint to trigger report generation |
+
+## Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start the development server on port 3000 |
+| `npm run build` | Build for production |
+| `npm run preview` | Preview the production build locally |
+| `npm run test` | Run tests with Vitest |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format code with Prettier and fix ESLint issues |
+| `npm run check` | Check formatting without writing |
+
+## Report Types
+
+The app supports three report types:
+
+- **Single-Stock** — Deep analysis of one ticker
+- **Comparison** — Side-by-side analysis of multiple tickers
+- **Watchlist** — Portfolio-style overview of multiple symbols
+
+Each report includes:
+- Executive summary and stance (attractive / expensive / avoid / watchlist)
+- Confidence level (low / medium / high)
+- Valuation, growth, profitability, debt, cash flow, and momentum analysis
+- Per-symbol ratings with reasons
+- Source data citations with timestamps
+- Raw finance snapshots for auditability
+
+## Rate Limits
+
+Alpha Vantage free tier allows 25 requests/day and 5 requests/minute. The app includes:
+- 15-minute caching for each symbol snapshot
+- Visible warnings when rate limits are hit
+- Missing data shown as "Unavailable" (never fabricated)
+
+## Building for Production
 
 ```bash
 npm run build
 ```
 
-## Testing
+The optimized build will be output to the `dist/` directory. Deploy it with any static file server or Node.js host.
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+## License
 
-```bash
-npm run test
-```
+This project is licensed under the Apache License 2.0 — see the [LICENSE](LICENSE) file for details.
 
-## Styling
+## Contributing
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
 
-### Removing Tailwind CSS
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-If you prefer not to use Tailwind CSS:
+## Disclaimer
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `npm install @tailwindcss/vite tailwindcss -D`
-
-## Linting & Formatting
-
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-
-```bash
-npm run lint
-npm run format
-npm run check
-```
-
-
-# TanStack Chat Application
-
-Am example chat application built with TanStack Start, TanStack Store, and Claude AI.
-
-## .env Updates
-
-```env
-ANTHROPIC_API_KEY=your_anthropic_api_key
-```
-
-## ✨ Features
-
-### AI Capabilities
-- 🤖 Powered by Claude 3.5 Sonnet 
-- 📝 Rich markdown formatting with syntax highlighting
-- 🎯 Customizable system prompts for tailored AI behavior
-- 🔄 Real-time message updates and streaming responses (coming soon)
-
-### User Experience
-- 🎨 Modern UI with Tailwind CSS and Lucide icons
-- 🔍 Conversation management and history
-- 🔐 Secure API key management
-- 📋 Markdown rendering with code highlighting
-
-### Technical Features
-- 📦 Centralized state management with TanStack Store
-- 🔌 Extensible architecture for multiple AI providers
-- 🛠️ TypeScript for type safety
-
-## Architecture
-
-### Tech Stack
-- **Frontend Framework**: TanStack Start
-- **Routing**: TanStack Router
-- **State Management**: TanStack Store
-- **Styling**: Tailwind CSS
-- **AI Integration**: Anthropic's Claude API
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+This tool is for research and educational purposes only. It does not provide financial advice. Always do your own due diligence before making investment decisions. The authors are not responsible for any financial losses incurred based on the output of this tool.
