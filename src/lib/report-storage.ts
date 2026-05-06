@@ -1,12 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { envConfig } from './env'
+import { getEnv } from './env'
 import type { InvestmentReport } from './report-types'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getStorageDir(): string {
-  return envConfig.REPORT_STORAGE_DIR || 'data/reports'
+  return getEnv().REPORT_STORAGE_DIR || 'data/reports'
 }
 
 function ensureDir() {

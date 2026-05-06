@@ -10,16 +10,24 @@ const EnvSchema = z.object({
   REPORT_STORAGE_DIR: z.string().min(1).default('./data/reports'),
 })
 
-type EnvConfig = z.infer<typeof EnvSchema>
+export type EnvConfig = z.infer<typeof EnvSchema>
 
-const env = {
-  ALPHA_VANTAGE_API_KEY: process.env.ALPHA_VANTAGE_API_KEY,
-  LOCAL_LLM_BASE_URL: process.env.LOCAL_LLM_BASE_URL,
-  LOCAL_LLM_MODEL: process.env.LOCAL_LLM_MODEL,
-  REPORT_STORAGE_DIR: process.env.REPORT_STORAGE_DIR,
+/**
+ * Read and validate environment variables at request time.
+ *
+ * IMPORTANT: On edge runtimes (Cloudflare Workers, etc.) `process.env` is
+ * injected at request time — reading it at module scope evaluates to
+ * `undefined`. Always call this function inside `.handler()`, middleware
+ * `.server()`, server-route handlers, or other per-request callbacks.
+ *
+ * DO NOT import this module in client-side code — it accesses `process.env`
+ * which contains server-only secrets.
+ */
+export function getEnv(): EnvConfig {
+  return EnvSchema.parse({
+    ALPHA_VANTAGE_API_KEY: process.env.ALPHA_VANTAGE_API_KEY,
+    LOCAL_LLM_BASE_URL: process.env.LOCAL_LLM_BASE_URL,
+    LOCAL_LLM_MODEL: process.env.LOCAL_LLM_MODEL,
+    REPORT_STORAGE_DIR: process.env.REPORT_STORAGE_DIR,
+  })
 }
-
-export const config = EnvSchema.parse(env)
-
-export { config as envConfig }
-export type { EnvConfig }

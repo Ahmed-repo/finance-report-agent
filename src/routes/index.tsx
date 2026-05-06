@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '#/components/ui/select'
-import { envConfig } from '#/lib/env'
+import { getEnv } from '#/lib/env'
 import { Loader2, TrendingUp, FileText, AlertCircle, CheckCircle2 } from 'lucide-react'
 
 // --- Server functions ---
@@ -26,18 +26,19 @@ const listReportsFn = createServerFn({ method: 'GET' })
 
 const checkStatusFn = createServerFn({ method: 'GET' })
   .handler(async () => {
-    const alphaVantageOk = !!envConfig.ALPHA_VANTAGE_API_KEY && envConfig.ALPHA_VANTAGE_API_KEY.length > 10
-    const llmUrlOk = !!envConfig.LOCAL_LLM_BASE_URL
+    const env = getEnv()
+    const alphaVantageOk = !!env.ALPHA_VANTAGE_API_KEY && env.ALPHA_VANTAGE_API_KEY.length > 10
+    const llmUrlOk = !!env.LOCAL_LLM_BASE_URL
 
     // Test LLM connectivity with a lightweight request
     let llmReachable = false
     try {
-      const baseUrl = envConfig.LOCAL_LLM_BASE_URL.replace(/\/+$/, '')
+      const baseUrl = env.LOCAL_LLM_BASE_URL.replace(/\/+$/, '')
       const response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: envConfig.LOCAL_LLM_MODEL,
+          model: env.LOCAL_LLM_MODEL,
           messages: [{ role: 'user', content: 'ok' }],
           max_tokens: 1,
         }),
@@ -48,7 +49,7 @@ const checkStatusFn = createServerFn({ method: 'GET' })
       llmReachable = false
     }
 
-    return { alphaVantageOk, llmUrlOk, llmReachable }
+    return { alphaVantageOk, llmUrlOk, llmReachable, llmBaseUrl: env.LOCAL_LLM_BASE_URL, llmModel: env.LOCAL_LLM_MODEL }
   })
 
 // --- Report type / risk / horizon options ---
@@ -84,21 +85,27 @@ function Home() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [reports, setReports] = useState<InvestmentReport[]>([])
+  const [loadingReports, setLoadingReports] = useState(true)
   const [status, setStatus] = useState<{
     alphaVantageOk: boolean
     llmUrlOk: boolean
     llmReachable: boolean
+    llmBaseUrl: string
+    llmModel: string
   } | null>(null)
   const [loadingStatus, setLoadingStatus] = useState(true)
 
   // Load recent reports on mount
   useEffect(() => {
     async function loadReports() {
+      setLoadingReports(true)
       try {
         const data = await listReportsFn()
         setReports(data.slice(0, 5))
       } catch {
         // ignore
+      } finally {
+        setLoadingReports(false)
       }
     }
     loadReports()
@@ -112,7 +119,7 @@ function Home() {
         const s = await checkStatusFn()
         setStatus(s)
       } catch {
-        setStatus({ alphaVantageOk: false, llmUrlOk: false, llmReachable: false })
+        setStatus({ alphaVantageOk: false, llmUrlOk: false, llmReachable: false, llmBaseUrl: '', llmModel: '' })
       } finally {
         setLoadingStatus(false)
       }
@@ -190,13 +197,13 @@ function Home() {
             <StatusItem
               icon={status.llmUrlOk ? CheckCircle2 : AlertCircle}
               label="LLM URL"
-              value={status.llmUrlOk ? envConfig.LOCAL_LLM_BASE_URL : 'Not set'}
+              value={status.llmUrlOk ? status.llmBaseUrl : 'Not set'}
               ok={status.llmUrlOk}
             />
             <StatusItem
               icon={status.llmReachable ? CheckCircle2 : AlertCircle}
               label="LLM Server"
-              value={status.llmReachable ? `Online (${envConfig.LOCAL_LLM_MODEL})` : 'Unreachable'}
+              value={status.llmReachable ? `Online (${status.llmModel})` : 'Unreachable'}
               ok={status.llmReachable}
             />
           </div>

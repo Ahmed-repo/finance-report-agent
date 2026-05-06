@@ -1,4 +1,4 @@
-import { envConfig } from './env'
+import { getEnv } from './env'
 
 export interface LLMMessage {
   role: 'system' | 'user' | 'assistant'
@@ -17,7 +17,7 @@ export interface LLMResponse {
  * Call the local LLM via OpenAI-compatible /chat/completions endpoint.
  */
 export async function chatCompletion(messages: LLMMessage[]): Promise<LLMResponse> {
-  const baseUrl = envConfig.LOCAL_LLM_BASE_URL.replace(/\/+$/, '') // strip trailing slash
+  const baseUrl = getEnv().LOCAL_LLM_BASE_URL.replace(/\/+$/, '') // strip trailing slash
   const url = `${baseUrl}/chat/completions`
 
   try {
@@ -27,7 +27,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: envConfig.LOCAL_LLM_MODEL,
+        model: getEnv().LOCAL_LLM_MODEL,
         messages,
         temperature: 0.1, // low temperature for deterministic research reports
         max_tokens: 8192,
@@ -40,7 +40,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
         success: false,
         content: '',
         error: `LLM request failed with HTTP ${response.status}: ${errorBody || response.statusText}`,
-        model: envConfig.LOCAL_LLM_MODEL,
+        model: getEnv().LOCAL_LLM_MODEL,
         finishReason: null,
       }
     }
@@ -53,7 +53,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
         success: false,
         content: '',
         error: 'LLM returned no choices in response',
-        model: envConfig.LOCAL_LLM_MODEL,
+        model: getEnv().LOCAL_LLM_MODEL,
         finishReason: null,
       }
     }
@@ -62,7 +62,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
       success: true,
       content: choice.message?.content ?? '',
       error: null,
-      model: data.model ?? envConfig.LOCAL_LLM_MODEL,
+      model: data.model ?? getEnv().LOCAL_LLM_MODEL,
       finishReason: choice.finish_reason ?? null,
     }
   } catch (error) {
@@ -70,7 +70,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
       success: false,
       content: '',
       error: error instanceof Error ? error.message : 'Unknown error calling LLM',
-      model: envConfig.LOCAL_LLM_MODEL,
+      model: getEnv().LOCAL_LLM_MODEL,
       finishReason: null,
     }
   }
@@ -80,7 +80,7 @@ export async function chatCompletion(messages: LLMMessage[]): Promise<LLMRespons
  * Check if the local LLM server is reachable.
  */
 export async function checkLLMAvailability(): Promise<{ available: boolean; error?: string }> {
-  const baseUrl = envConfig.LOCAL_LLM_BASE_URL.replace(/\/+$/, '')
+  const baseUrl = getEnv().LOCAL_LLM_BASE_URL.replace(/\/+$/, '')
   const url = `${baseUrl}/models`
 
   try {
